@@ -539,60 +539,23 @@ function furnish(o){
   f(hw+.3,1.8,hd*.2,.06,.7,1,0x26333d,false)}
  bulbs.push([.26,.14,.26,0xfff2b0,x,y+3.2,z]);indoor.push([x+.2,z-.2],[x+(type===3?-2.5:1),z+(type===3?0:.6)])}
 for(const o of houses){house(o)}
-/* ---------- reforma visual das casas + mais vida no mapa ---------- */
-/* Fachadas: janelas com vidro, molduras, venezianas, varandas e entrada */
-houses.forEach((o,i)=>{
- const {x,z,w,d,y,type}=o, yy=y+1.62, wall=type===1?0x333b42:0xf1ede2;
- for(let side=0;side<4;side++){
-  const len=side%2?w:d, axis=side%2, sign=side<2?1:-1;
-  const face=side===0?z+d/2:side===1?x+w/2:side===2?z-d/2:x-w/2;
-  const count=len>9?2:1;
-  for(let j=0;j<count;j++){
-   const along=(j-(count-1)/2)*len*.34;
-   const px=axis?x+along: x+sign*(w/2+.035);
-   const pz=axis?z+sign*(d/2+.035):z+along;
-   const ww=1.15,hh=.82;
-   solid(px,y+2.05,pz,axis?ww:.08,hh,axis?.08:ww,0x4b6875,false);
-   for(const sx of[-1,1])solid(px+sx*(axis?ww/2+.06:.06),y+2.05,pz+(axis?.06:sx*(ww/2+.06)),axis?.12:ww+.12,hh+.16,axis?ww+.12:.12,wall,false);
-   solid(px,y+1.57,pz,axis?ww+.24:.12,.12,axis?.12:ww+.24,0x7d8a91,false);
-   if(i%3!==0){for(const sx of[-1,1])solid(px+sx*(axis?ww/2+.17:.09),y+2.05,pz+(axis?.09:sx*(ww/2+.17)),axis?.18:ww+.18,.9,axis?ww+.18:.18,0x8a6a48,false)}
+/* ---------- rios na planície ---------- */
+{
+ const water=mesher(),banks=mesher();
+ /* um curso d'água sinuoso na área mais aberta do mapa */
+ const center=x=>58+Math.sin(x*.035)*11+Math.sin(x*.09)*3;
+ for(let x=-94;x<94;x+=2){
+  const z1=center(x),z2=center(x+2),w=3.8;
+  const p1=[x,H(x,z1-w)+.09,z1-w],p2=[x,H(x,z1+w)+.09,z1+w];
+  const p3=[x+2,H(x+2,z2+w)+.09,z2+w],p4=[x+2,H(x+2,z2-w)+.09,z2-w];
+  water.quad(p1,p2,p3,p4,0x318fb2,1,.5);
+  for(const s of[-1,1]){
+   const a=x,b=x+2,za=z1+s*(w+1),zb=z2+s*(w+1);
+   banks.quad([a,H(a,za)+.12,za],[a,H(a,za)+.12,za+s*1.1],[b,H(b,zb)+.12,zb+s*1.1],[b,H(b,zb)+.12,zb],0x9b9870,1,.5);
   }
  }
- /* entrada com pequeno alpendre e degraus */
- const front=o.door%2?x+w/2:z+d/2,axis=o.door%2;
- const ex=axis?front+(.45):x,ez=axis?z:front+.45;
- solid(ex,y+2.9,ez,axis?.25:1.8,.12,axis?1.8:.25,0x8a6a48,false);
- solid(ex,y+.12,ez,axis?1.6:1.6,.24,axis?1.1:1.1,0x8d8578,false);
- if(type===1){solid(x,y+4.05,z,w*.65,.08,d*.55,0x6d737a,false);solid(x+w*.35,y+3.9,z,1.1,.65,.8,0xb6bcc2,false);
-  /* caixa de ar-condicionado e varanda frontal */
-  solid(x+w/2+.22,y+2.35,z,.38,.65,1.1,0xc6cbd0,false);solid(x+w/2+.25,y+2.35,z,.42,.08,1.18,0x333b42,false);
- }else if(type===2){solid(x,y+3.9,z,w*.55,.18,d*.42,0x6d737a,false);solid(x-w*.25,y+3.65,z+d*.3,1.5,.12,.8,0x8a6a48,false)}
- else if(type===3){solid(x,y+3.55,z,w*.85,.14,d*.8,0x777a7d,false);solid(x+w*.3,y+3.95,z-d*.2,.65,.5,.65,0x777a7d,false)}
- /* vasos e plantas perto das entradas */
- for(const s of[-1,1]){const px=x+s*(w/2+1.1),pz=z+d/2+1.0;if(Math.abs(px)<HALF-2&&Math.abs(pz)<HALF-2){solid(px,y+.25,pz,.42,.5,.42,0x9b4d32,false);solid(px,y+.65,pz,.65,.65,.65,0x3b7d3a,false)}}
-});
-/* Rio estreito sinuoso, margens com pedras e três pontes de madeira */
-{
- const water=mesher(),bank=mesher();
- const center=(v)=>({x:v,z:Math.sin(v*.027)*22+Math.sin(v*.075)*5});
- for(let v=-HALF;v<HALF;v+=2){
-  const a=center(v),b=center(v+2),width=4.2;
-  const p1=[a.x,H(a.x,a.z-width)+.12,a.z-width],p2=[a.x,H(a.x,a.z+width)+.12,a.z+width];
-  const p3=[b.x,H(b.x,b.z+width)+.12,b.z+width],p4=[b.x,H(b.x,b.z-width)+.12,b.z-width];
-  water.quad(p1,p2,p3,p4,0x318fb2,1,.5);
-  for(const s of[-1,1]){const x1=a.x,z1=a.z+s*(width+1.2),x2=b.x,z2=b.z+s*(width+1.2);bank.quad([x1,H(x1,z1)+.15,z1],[x1,H(x1,z1)+.15,z1+s*1.4],[x2,H(x2,z2)+.15,z2+s*1.4],[x2,H(x2,z2)+.15,z2],0x9b9870,1,.5)}
- }
  water.mesh(new T.MeshLambertMaterial({color:0x70c8e6,transparent:true,opacity:.82,side:T.DoubleSide})).receiveShadow=false;
- bank.mesh(new T.MeshLambertMaterial({color:0x9b9870,side:T.DoubleSide})).receiveShadow=true;
- for(const v of[-55,0,55]){const a=center(v),w=9;solid(v,H(v,a.z)+.38,a.z,w,.24,2.2,0x8a6a48,false);for(const s of[-1,1])solid(v,H(v,a.z)+.65,a.z+s*.85,w,.16,.12,0xb8956a,false)}
-}
-/* mais pontos de interesse: pracinha, barracas, bancos e carros abandonados */
-for(let i=0;i<7;i++){const[x,z]=place(3.5,7),y=H(x,z);
- solid(x,y+.08,z,5,.16,5,0x9b9870,false);
- solid(x,y+.28,z,1.5,.4,1.5,0x8a6a48,false);
- for(const s of[-1,1]){solid(x+s*2,y+.35,z,1.2,.7,.5,0x35617a,false);solid(x+s*2,y+.75,z,1.25,.08,.55,0x9b7a52,false)}
- solid(x,y+1.8,z,1.2,3.6,1.2,0x6b4a2b,false);solid(x,y+3.7,z,2.2,.25,2.2,0x3b7d3a,false);
- for(let a=0;a<4;a++)solid(x+Math.cos(a*1.57)*1.2,y+.25,z+Math.sin(a*1.57)*1.2,.55,.5,.55,0x9b4d32,false);
+ banks.mesh(new T.MeshLambertMaterial({color:0x9b9870,side:T.DoubleSide})).receiveShadow=true;
 }
 const free=(x,z,m=4)=>!houses.some(o=>Math.abs(x-o.x)<o.w/2+m&&Math.abs(z-o.z)<o.d/2+m);
 function spot(m=4){let x,z;do{x=R(-HALF+4,HALF-4);z=R(-HALF+4,HALF-4)}while(!free(x,z,m));return[x,z]}
