@@ -1696,8 +1696,9 @@ const flagTex=flagTexture();
 function plantFlag(x,z,yaw,expiresAt){
  const g=new T.Group(),pole=new T.Mesh(new T.CylinderGeometry(.045,.065,2.65,8),mat(0x332a24));
  pole.position.y=1.32;g.add(pole);
- const cloth=new T.Mesh(new T.PlaneGeometry(1.75,1.05,8,5),new T.MeshLambertMaterial({map:flagTex,side:T.DoubleSide}));
- cloth.position.set(.88,2.08,0);g.add(cloth);
+ const torn=new T.Shape();torn.moveTo(0,0);torn.lineTo(.32,0);torn.lineTo(.38,.035);torn.lineTo(.52,0);torn.lineTo(.68,.02);torn.lineTo(.76,0);torn.lineTo(.9,.025);torn.lineTo(1,.0);torn.lineTo(.98,.28);torn.lineTo(.94,.34);torn.lineTo(1,.42);torn.lineTo(.95,.6);torn.lineTo(.78,.57);torn.lineTo(.69,.6);torn.lineTo(.55,.56);torn.lineTo(.43,.6);torn.lineTo(.3,.55);torn.lineTo(.18,.6);torn.lineTo(.08,.56);torn.lineTo(0,.6);torn.closePath();
+ const cloth=new T.Mesh(new T.ShapeGeometry(torn,12),new T.MeshLambertMaterial({map:flagTex,side:T.DoubleSide}));
+ cloth.scale.set(1.75,1.05,1);cloth.position.set(0,1.55,0);g.add(cloth);
  const tip=new T.Mesh(new T.ConeGeometry(.09,.22,8),mat(0xb0b0b0));tip.position.y=2.72;g.add(tip);
  g.position.set(x,H(x,z)+.04,z);g.rotation.y=yaw;scene.add(g);
  plantedFlags.push({g,cloth,expiresAt,phase:R(0,6.28)});
