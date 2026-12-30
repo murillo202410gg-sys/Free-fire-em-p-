@@ -1430,14 +1430,47 @@ function drawESP(){
   espCtx.fillStyle='#fff';espCtx.font='bold 12px system-ui';espCtx.textAlign='center';espCtx.fillText((c.remote?'JOGADOR':'BOT')+' • '+dist+'m',x,y-7);
  }
 }
+/* ABROBA ADMIN • interface flutuante, circular, arrastável e redimensionável */
+const adminStyle=document.createElement('style');
+adminStyle.textContent=`
+#abrobaAdminOrb{position:fixed;z-index:30;right:16px;bottom:16px;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;padding:0;border:2px solid #e9d5ff;color:#fff;background:radial-gradient(circle at 32% 25%,#a855f7,#4c1d95 62%,#16052d);box-shadow:0 0 0 4px #a855f733,0 0 24px #9333ea99;font:900 24px system-ui;letter-spacing:-2px;touch-action:none;cursor:grab}
+#abrobaAdminOrb:after{content:"";position:absolute;inset:5px;border:1px solid #ffffff66;border-radius:50%}
+#abrobaAdminOrb:active{transform:scale(.94)}
+#abrobaAdminPanel{position:fixed;z-index:31;right:16px;bottom:84px;width:min(310px,calc(100vw - 24px));height:min(440px,calc(100dvh - 110px));min-width:230px;min-height:210px;max-width:calc(100vw - 12px);max-height:calc(100dvh - 20px);padding:12px;overflow:auto;resize:both;display:none;color:#f8f5ff;background:linear-gradient(155deg,#17102aee,#090b18f5);border:1px solid #a855f7;border-radius:18px;box-shadow:0 18px 55px #000b,0 0 24px #7e22ce44;font:600 13px system-ui;backdrop-filter:blur(16px);touch-action:pan-y}
+#abrobaAdminPanel .adm-head{position:sticky;top:-12px;z-index:2;margin:-12px -12px 10px;padding:12px;background:#17102af5;border-bottom:1px solid #a855f766;border-radius:17px 17px 0 0;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:move;touch-action:none}
+#abrobaAdminPanel .adm-title{font-size:16px;font-weight:900;letter-spacing:.7px;color:#e9d5ff}
+#abrobaAdminPanel .adm-sub{font-size:10px;color:#b9a8d8;margin-top:2px}
+#abrobaAdminPanel button{border:1px solid #a78bfa66;border-radius:9px;background:linear-gradient(135deg,#31204d,#211936);color:#fff;padding:9px;width:100%;margin:4px 0;font:800 11px system-ui;letter-spacing:.25px}
+#abrobaAdminPanel button:active{filter:brightness(1.35);transform:scale(.985)}
+#abrobaAdminPanel #adminGrantSend{background:linear-gradient(120deg,#7c3aed,#4f46e5);border-color:#c4b5fd}
+#abrobaAdminPanel select{width:100%;padding:9px;margin:4px 0;border:1px solid #8b5cf6;border-radius:8px;background:#100d1d;color:#fff;font:600 12px system-ui}
+#abrobaAdminPanel hr{border:0;border-top:1px solid #8b5cf666;margin:10px 0}
+#abrobaAdminPanel .adm-close{width:30px;height:30px;margin:0;padding:0;border-radius:50%;font-size:16px;background:#3b234f}
+#abrobaAdminPanel .adm-grip{position:sticky;float:right;bottom:-8px;right:-8px;width:22px;height:22px;margin:4px -8px -8px 0;border-radius:7px 0 14px 0;background:linear-gradient(135deg,transparent 45%,#c4b5fd 46%,#c4b5fd 53%,transparent 54%,transparent 66%,#c4b5fd 67%,#c4b5fd 74%,transparent 75%);touch-action:none;cursor:nwse-resize}
+`;
+document.head.appendChild(adminStyle);
 const adminBtn=document.createElement('button');
-adminBtn.textContent='ABROBA ADMIN';
-adminBtn.style.cssText='position:fixed;z-index:30;right:8px;bottom:8px;padding:9px 12px;background:#7b1fa2;color:white;border:2px solid #fff;border-radius:8px;font-weight:900;display:block';
-document.body.appendChild(adminBtn);
-const adminPanel=document.createElement('div');
-adminPanel.style.cssText='position:fixed;z-index:31;right:8px;bottom:54px;width:min(260px,90vw);padding:12px;background:#160d20;border:2px solid #ce93d8;border-radius:12px;display:none;color:white;font: bold 13px system-ui';
-adminPanel.innerHTML='<b style="font-size:17px;color:#e1bee7">ABROBA ADMIN</b><p id="adminStatus" style="margin:8px 0">Administrador autenticado</p><button id="adminGod" style="padding:9px;width:100%;margin:3px 0">ATIVAR VIDA INFINITA</button><button id="adminEsp" style="padding:9px;width:100%;margin:3px 0">ATIVAR ESP PLAYER</button><button id="adminUnlock" style="padding:9px;width:100%;margin:3px 0">LIBERAR ARMAS + MOEDAS</button><hr style="margin:9px 0;border-color:#765080"><b>🎁 PRESENTEAR JOGADOR</b><select id="adminGrantTarget" style="width:100%;padding:8px;margin:5px 0"></select><select id="adminGrantType" style="width:100%;padding:8px;margin:3px 0"><option value="gun">Arma</option><option value="char">Skin de personagem</option><option value="ws">Skin de arma</option></select><select id="adminGrantItem" style="width:100%;padding:8px;margin:3px 0"></select><button id="adminGrantSend" style="padding:10px;width:100%;margin:5px 0;background:#6a1b9a;color:white;font-weight:900">ENVIAR PRESENTE</button><button id="adminClose" style="padding:7px;width:100%;margin-top:5px">FECHAR</button>';
+adminBtn.id='abrobaAdminOrb';adminBtn.type='button';adminBtn.textContent='A';adminBtn.title='Abrir Abroba Admin';adminBtn.setAttribute('aria-label','Abrir Abroba Admin');
+adminBtn.style.display='grid';document.body.appendChild(adminBtn);
+const adminPanel=document.createElement('div');adminPanel.id='abrobaAdminPanel';
+adminPanel.innerHTML='<div class="adm-head" id="adminDrag"><div><div class="adm-title">◉ ABROBA ADMIN</div><div class="adm-sub">CENTRAL DE CONTROLE</div></div><button class="adm-close" id="adminCloseTop" aria-label="Fechar">×</button></div><p id="adminStatus" style="margin:8px 0;color:#c4b5fd">Administrador autenticado</p><button id="adminGod">ATIVAR VIDA INFINITA</button><button id="adminEsp">ATIVAR ESP PLAYER</button><button id="adminUnlock">LIBERAR ARMAS + MOEDAS</button><hr><b style="color:#e9d5ff">🎁 PRESENTEAR JOGADOR</b><select id="adminGrantTarget"></select><select id="adminGrantType"><option value="gun">Arma</option><option value="char">Skin de personagem</option><option value="ws">Skin de arma</option></select><select id="adminGrantItem"></select><button id="adminGrantSend">ENVIAR PRESENTE</button><button id="adminClose" style="background:#241b35">FECHAR PAINEL</button><div class="adm-grip" id="adminResize" title="Redimensionar"></div>';
 document.body.appendChild(adminPanel);
+/* Arrastar painel pelo cabeçalho e botão circular pela tela */
+let adminDragState=null;
+function bindAdminDrag(el,handle){
+ handle.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=el.getBoundingClientRect();adminDragState={el,x:e.clientX,y:e.clientY,left:r.left,top:r.top};handle.setPointerCapture(e.pointerId);e.preventDefault()});
+ handle.addEventListener('pointermove',e=>{if(!adminDragState||adminDragState.el!==el)return;const w=el.offsetWidth,h=el.offsetHeight;el.style.left=Math.max(0,Math.min(innerWidth-w,adminDragState.left+e.clientX-adminDragState.x))+'px';el.style.top=Math.max(0,Math.min(innerHeight-h,adminDragState.top+e.clientY-adminDragState.y))+'px';el.style.right='auto';el.style.bottom='auto'});
+ handle.addEventListener('pointerup',()=>{if(adminDragState&&adminDragState.el===el)adminDragState=null});
+ handle.addEventListener('pointercancel',()=>{adminDragState=null});
+}
+bindAdminDrag(adminPanel,$('adminDrag'));
+bindAdminDrag(adminBtn,adminBtn);
+let adminResizeState=null;
+$('adminResize').addEventListener('pointerdown',e=>{const r=adminPanel.getBoundingClientRect();adminResizeState={x:e.clientX,y:e.clientY,w:r.width,h:r.height};$('adminResize').setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation()});
+$('adminResize').addEventListener('pointermove',e=>{if(!adminResizeState)return;adminPanel.style.width=Math.max(230,Math.min(innerWidth-12,adminResizeState.w+e.clientX-adminResizeState.x))+'px';adminPanel.style.height=Math.max(210,Math.min(innerHeight-20,adminResizeState.h+e.clientY-adminResizeState.y))+'px'});
+$('adminResize').addEventListener('pointerup',()=>adminResizeState=null);
+$('adminResize').addEventListener('pointercancel',()=>adminResizeState=null);
+$('adminCloseTop').onclick=()=>adminPanel.style.display='none';
 function refreshAdminGrantItems(){
  const type=$('adminGrantType').value,sel=$('adminGrantItem');
  const items=type==='gun'?Object.entries(W).map(([id,w])=>[id,w.n]):type==='char'?SKINS.map((s,i)=>[i,s.n]):WSKINS.map((s,i)=>[i,s.n]);
@@ -1468,13 +1501,13 @@ adminBtn.onclick=async()=>{
    if(!key)return;
    const r=await ask('admin:auth',{key});
    if(r.error){toast(r.error);return}
-   abrobaAdmin=true;abrobaGod=!!r.god;adminBtn.textContent='ADMIN ✓';toast('ABROBA ADMIN ativado.');
+   abrobaAdmin=true;abrobaGod=!!r.god;adminBtn.title='Abroba Admin autenticado';toast('ABROBA ADMIN ativado.');
   }
  } else {
-  adminBtn.textContent='MODO IMORTAL';
+  adminBtn.title='Abroba Admin • modo offline';
  }
  refreshAdminGrantTargets();refreshAdminGrantItems();
-  adminPanel.style.display=adminPanel.style.display==='block'?'none':'block';
+  adminPanel.style.display=adminPanel.style.display==='block'?'none':'block';if(adminPanel.style.display==='block'){const r=adminPanel.getBoundingClientRect();if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight){adminPanel.style.left='auto';adminPanel.style.top='auto';adminPanel.style.right='16px';adminPanel.style.bottom='84px';}}
  document.getElementById('adminGod').textContent=abrobaGod?'DESATIVAR VIDA INFINITA':'ATIVAR VIDA INFINITA';
 };
 document.getElementById('adminGod').onclick=async()=>{
