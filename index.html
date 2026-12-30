@@ -1458,7 +1458,7 @@ document.body.appendChild(adminPanel);
 /* Arrastar painel pelo cabeçalho e botão circular pela tela */
 let adminDragState=null;
 function bindAdminDrag(el,handle){
- handle.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=el.getBoundingClientRect();adminDragState={el,x:e.clientX,y:e.clientY,left:r.left,top:r.top};handle.setPointerCapture(e.pointerId);e.preventDefault()});
+ handle.addEventListener('pointerdown',e=>{if(handle!==el&&e.target.closest('button'))return;const r=el.getBoundingClientRect();adminDragState={el,x:e.clientX,y:e.clientY,left:r.left,top:r.top};handle.setPointerCapture(e.pointerId);e.preventDefault()});
  handle.addEventListener('pointermove',e=>{if(!adminDragState||adminDragState.el!==el)return;const w=el.offsetWidth,h=el.offsetHeight;el.style.left=Math.max(0,Math.min(innerWidth-w,adminDragState.left+e.clientX-adminDragState.x))+'px';el.style.top=Math.max(0,Math.min(innerHeight-h,adminDragState.top+e.clientY-adminDragState.y))+'px';el.style.right='auto';el.style.bottom='auto'});
  handle.addEventListener('pointerup',()=>{if(adminDragState&&adminDragState.el===el)adminDragState=null});
  handle.addEventListener('pointercancel',()=>{adminDragState=null});
