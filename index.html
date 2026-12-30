@@ -1407,14 +1407,35 @@ function send(ev,d){if(NET.s&&NET.s.connected)NET.s.emit(ev,d)}
 /* emit com resposta e tempo limite */
 const ask=(ev,d)=>new Promise(res=>{if(!NET.s||!NET.s.connected)return res({error:'Sem conexão com o servidor.'});NET.s.timeout(8000).emit(ev,d,(err,r)=>res(err?{error:'O servidor não respondeu.'}:r||{}))});
 /* ---------- ABROBA ADMIN: chave validada pelo servidor ---------- */
-let abrobaAdmin=false,abrobaGod=false;
+let abrobaAdmin=false,abrobaGod=false,espEnabled=false;
+const espCanvas=document.createElement('canvas');
+espCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:24;pointer-events:none;display:none';
+document.body.appendChild(espCanvas);
+const espCtx=espCanvas.getContext('2d');
+function drawESP(){
+ if(!espEnabled||state!=='play'||!P){espCanvas.style.display='none';return}
+ espCanvas.style.display='block';const w=innerWidth,h=innerHeight,dpr=Math.min(2,devicePixelRatio||1);
+ if(espCanvas.width!==Math.round(w*dpr)||espCanvas.height!==Math.round(h*dpr)){espCanvas.width=Math.round(w*dpr);espCanvas.height=Math.round(h*dpr)}
+ espCtx.setTransform(dpr,0,0,dpr,0,0);espCtx.clearRect(0,0,w,h);
+ const top=V(),bottom=V();
+ for(const c of bots){if(!c.alive||!c.p)continue;
+  top.set(c.p.x,c.p.y+height(c)*1.85,c.p.z).project(cam);bottom.set(c.p.x,c.p.y+.08,c.p.z).project(cam);
+  if(top.z< -1||top.z>1||bottom.z< -1||bottom.z>1)continue;
+  const x=(top.x*.5+.5)*w,y=(1-(top.y*.5+.5))*h,by=(1-(bottom.y*.5+.5))*h;
+  if(x<0||x>w||by<0||y>h)continue;
+  const bh=Math.max(12,by-y),bw=bh*.43,dist=Math.round(c.p.distanceTo(P.p));
+  espCtx.strokeStyle=c.remote?'#39e6ff':'#ff4545';espCtx.lineWidth=2;espCtx.strokeRect(x-bw/2,y,bw,bh);
+  espCtx.fillStyle='rgba(0,0,0,.72)';espCtx.fillRect(x-bw/2,y-19,bw,17);
+  espCtx.fillStyle='#fff';espCtx.font='bold 12px system-ui';espCtx.textAlign='center';espCtx.fillText((c.remote?'JOGADOR':'BOT')+' • '+dist+'m',x,y-7);
+ }
+}
 const adminBtn=document.createElement('button');
 adminBtn.textContent='ABROBA ADMIN';
 adminBtn.style.cssText='position:fixed;z-index:30;right:8px;bottom:8px;padding:9px 12px;background:#7b1fa2;color:white;border:2px solid #fff;border-radius:8px;font-weight:900;display:block';
 document.body.appendChild(adminBtn);
 const adminPanel=document.createElement('div');
 adminPanel.style.cssText='position:fixed;z-index:31;right:8px;bottom:54px;width:min(260px,90vw);padding:12px;background:#160d20;border:2px solid #ce93d8;border-radius:12px;display:none;color:white;font: bold 13px system-ui';
-adminPanel.innerHTML='<b style="font-size:17px;color:#e1bee7">ABROBA ADMIN</b><p id="adminStatus" style="margin:8px 0">Administrador autenticado</p><button id="adminGod" style="padding:9px;width:100%;margin:3px 0">ATIVAR VIDA INFINITA</button><button id="adminUnlock" style="padding:9px;width:100%;margin:3px 0">LIBERAR ARMAS + MOEDAS</button><button id="adminClose" style="padding:7px;width:100%;margin-top:5px">FECHAR</button>';
+adminPanel.innerHTML='<b style="font-size:17px;color:#e1bee7">ABROBA ADMIN</b><p id="adminStatus" style="margin:8px 0">Administrador autenticado</p><button id="adminGod" style="padding:9px;width:100%;margin:3px 0">ATIVAR VIDA INFINITA</button><button id="adminEsp" style="padding:9px;width:100%;margin:3px 0">ATIVAR ESP PLAYER</button><button id="adminUnlock" style="padding:9px;width:100%;margin:3px 0">LIBERAR ARMAS + MOEDAS</button><button id="adminClose" style="padding:7px;width:100%;margin-top:5px">FECHAR</button>';
 document.body.appendChild(adminPanel);
 adminBtn.onclick=async()=>{
  if(NET.match){
@@ -1443,6 +1464,7 @@ document.getElementById('adminGod').onclick=async()=>{
  document.getElementById('adminGod').textContent=abrobaGod?'DESATIVAR VIDA INFINITA':'ATIVAR VIDA INFINITA';
  toast(abrobaGod?'Vida infinita ativada.':'Vida infinita desativada.');
 };
+document.getElementById('adminEsp').onclick=()=>{espEnabled=!espEnabled;document.getElementById('adminEsp').textContent=espEnabled?'DESATIVAR ESP PLAYER':'ATIVAR ESP PLAYER';toast(espEnabled?'ESP Player ativado.':'ESP Player desativado.');};
 document.getElementById('adminUnlock').onclick=()=>{
  if(!abrobaAdmin||!data)return;
  data.coins=9999999;data.guns=Object.keys(W);persist();wallet();
