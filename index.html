@@ -840,6 +840,44 @@ function updateZone(dt){
  zoneMesh.position.set(zone.x,8,zone.z);zoneMesh.scale.set(zone.r,1,zone.r)}
 const outside=p=>Math.hypot(p.x-zone.x,p.z-zone.z)>zone.r;
 
+/* ---------- mapas sorteados por partida ---------- */
+const MAPS=[
+ {id:'city',name:'CIDADE',desc:'Prédios, avenidas e ruas urbanas',sky:0x9ab9cf,fog:0x9ab9cf,ground:0x777d76},
+ {id:'country',name:'INTERIOR',desc:'Rio, sítios, mato e vida rural',sky:0x8fc7e8,fog:0x8fc7e8,ground:0x6a9a45},
+ {id:'favela',name:'FAVELA',desc:'Casas próximas, becos e vielas',sky:0x9db5c7,fog:0x9db5c7,ground:0x77715f}
+];
+let currentMap=null,variantGroup=null,variantColliders=[];
+function buildMapVariant(){
+ if(variantGroup)scene.remove(variantGroup);
+ for(const b of variantColliders){const i=boxes.indexOf(b);if(i>=0)boxes.splice(i,1)}
+ variantColliders=[];variantGroup=new T.Group();scene.add(variantGroup);
+ const addBuilding=(x,z,w,d,h,color,roof=0x454545)=>{
+  const y=H(x,z);box(w,h,d,color,x,y+h/2,z,variantGroup);box(w+.25,.22,d+.25,roof,x,y+h+.08,z,variantGroup);
+  const b={x0:x-w/2,x1:x+w/2,y0:y,y1:y+h,z0:z-d/2,z1:z+d/2};boxes.push(b);variantColliders.push(b);
+  for(let yy=1.4;yy<h-1;yy+=2.1)for(let s of[-1,1])box(.65,.55,.06,0x9ed5df,x+s*w*.27,y+yy,z+d/2+.035,variantGroup);
+ };
+ if(currentMap.id==='city'){
+  for(let x=-52;x<=52;x+=18)for(let z=-52;z<=52;z+=20)if(free(x,z,5)&&clear(x,z,3)&&!road(x,z))addBuilding(x,z,9,10, R(8,17),[0x89939a,0xa4a7a4,0x6e7f8d,0xb5a99a][rng()*4|0],0x4d5961);
+  for(let x=-65;x<=65;x+=24)box(1,.18,150,0xe2d8ad,x,.08,0,variantGroup);
+ }else if(currentMap.id==='favela'){
+  for(let row=-3;row<=3;row++)for(let col=-3;col<=3;col++){
+   const x=col*11+R(-1.5,1.5),z=row*10+R(-1.5,1.5);
+   if(Math.abs(x)<18&&Math.abs(z)<18)continue;
+   if(free(x,z,3)&&clear(x,z,2)&&!road(x,z))addBuilding(x,z,R(4.5,6),R(4.5,6),R(3,6),[0xc9784d,0x65a2a5,0xd6b85d,0x8b719d,0xb5b4a4][rng()*5|0],0x55483c);
+  }
+  // Vielas estreitas entre as casas e escadarias de acesso
+  for(let z=-35;z<=35;z+=10)for(let x=-38;x<=38;x+=12)box(1.2,.12,5,0x625c55,x,.12,z,variantGroup);
+ }else{
+  // Rio sinuoso com margens, ponte e pequenos sítios
+  const water=new T.Mesh(new T.PlaneGeometry(13,190,1,32),new T.MeshBasicMaterial({color:0x258fc1,transparent:true,opacity:.82,side:T.DoubleSide}));
+  water.rotation.x=-Math.PI/2;water.position.set(24,.12,0);water.rotation.z=.08;variantGroup.add(water);
+  for(let z=-65;z<=65;z+=18){box(18,.25,2,0x8b7654,24,.18,z,variantGroup);box(1,.8,2,0x725b3e,15,.5,z,variantGroup);box(1,.8,2,0x725b3e,33,.5,z,variantGroup)}
+  for(const [x,z] of[[-48,-42],[48,40],[-52,45],[55,-45]])if(free(x,z,5))addBuilding(x,z,10,8,3.6,0xd5b88a,0x8a4c32);
+  // árvores, cercas e pequenas áreas de cultivo
+  for(let i=0;i<80;i++){const x=R(-88,88),z=R(-88,88);if(Math.abs(x-24)<12||road(x,z))continue;const y=H(x,z),s=R(.7,1.4);box(.25,2*s,.25,0x76502d,x,y+s,z,variantGroup);box(1.8*s,1.8*s,1.8*s,0x43813b,x,y+2.4*s,z,variantGroup)}
+ }
+ scene.background.setHex(currentMap.sky);scene.fog.color.setHex(currentMap.fog);
+}
 /* ---------- estado ---------- */
 let streak=0,streakT=0,P,bots=[],chars=[],state='auth',yaw=0,pitch=-.05,kills=0,time=0,ads=false,running=false,firing=false,msgT=0,hurtT=0,hitT=0,dirT=0,dirFrom=null,hudT=0,lootT=0,near=null;
 const inp={jx:0,jy:0},keys={};
@@ -848,6 +886,7 @@ function feed(t){const d=document.createElement('div');d.textContent=t;$('feed')
 
 function start(net){
  audio();NET.match=!!net;menuOpen=false;
+ currentMap=MAPS[Math.floor(Math.random()*MAPS.length)];buildMapVariant();say('MAPA: '+currentMap.name+' • '+currentMap.desc,4);
  if(net)rng=seeded(net.seed);
  for(const c of chars)if(c.tag)scene.remove(c.tag);
  for(const c of chars)scene.remove(c.m.g);for(const l of loot)scene.remove(l.g);
