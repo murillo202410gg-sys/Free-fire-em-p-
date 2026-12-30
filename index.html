@@ -877,6 +877,7 @@ function buildMapVariant(){
   for(let i=0;i<80;i++){const x=R(-88,88),z=R(-88,88);if(Math.abs(x-24)<12||road(x,z))continue;const y=H(x,z),s=R(.7,1.4);box(.25,2*s,.25,0x76502d,x,y+s,z,variantGroup);box(1.8*s,1.8*s,1.8*s,0x43813b,x,y+2.4*s,z,variantGroup)}
  }
  scene.background.setHex(currentMap.sky);scene.fog.color.setHex(currentMap.fog);
+ buildGrid();
 }
 /* ---------- estado ---------- */
 let streak=0,streakT=0,P,bots=[],chars=[],state='auth',yaw=0,pitch=-.05,kills=0,time=0,ads=false,running=false,firing=false,msgT=0,hurtT=0,hitT=0,dirT=0,dirFrom=null,hudT=0,lootT=0,near=null;
