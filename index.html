@@ -539,24 +539,6 @@ function furnish(o){
   f(hw+.3,1.8,hd*.2,.06,.7,1,0x26333d,false)}
  bulbs.push([.26,.14,.26,0xfff2b0,x,y+3.2,z]);indoor.push([x+.2,z-.2],[x+(type===3?-2.5:1),z+(type===3?0:.6)])}
 for(const o of houses){house(o)}
-/* ---------- rio reposicionado longe das construções ---------- */
-{
- const water=mesher(),banks=mesher();
- /* corredor de água na borda norte do mapa; casas ficam bem afastadas */
- const center=x=>-88+Math.sin(x*.04)*3+Math.sin(x*.085)*1.2;
- for(let x=-94;x<94;x+=2){
-  const z1=center(x),z2=center(x+2),w=3.2;
-  const p1=[x,H(x,z1-w)+.08,z1-w],p2=[x,H(x,z1+w)+.08,z1+w];
-  const p3=[x+2,H(x+2,z2+w)+.08,z2+w],p4=[x+2,H(x+2,z2-w)+.08,z2-w];
-  water.quad(p1,p2,p3,p4,0x318fb2,1,.5);
-  for(const side of[-1,1]){
-   const a=x,b=x+2,za=z1+side*(w+.8),zb=z2+side*(w+.8);
-   banks.quad([a,H(a,za)+.1,za],[a,H(a,za)+.1,za+side*.8],[b,H(b,zb)+.1,zb+side*.8],[b,H(b,zb)+.1,zb],0x9b9870,1,.5);
-  }
- }
- water.mesh(new T.MeshLambertMaterial({color:0x70c8e6,transparent:true,opacity:.82,side:T.DoubleSide})).receiveShadow=false;
- banks.mesh(new T.MeshLambertMaterial({color:0x9b9870,side:T.DoubleSide})).receiveShadow=true;
-}
 const free=(x,z,m=4)=>!houses.some(o=>Math.abs(x-o.x)<o.w/2+m&&Math.abs(z-o.z)<o.d/2+m);
 function spot(m=4){let x,z;do{x=R(-HALF+4,HALF-4);z=R(-HALF+4,HALF-4)}while(!free(x,z,m));return[x,z]}
 /* ocupação: evita objetos e loot dentro uns dos outros */
