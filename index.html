@@ -1419,7 +1419,7 @@ function drawESP(){
  espCtx.setTransform(dpr,0,0,dpr,0,0);espCtx.clearRect(0,0,w,h);
  const top=V(),bottom=V();
  for(const c of bots){if(!c.alive||!c.p)continue;
-  top.set(c.p.x,c.p.y+height(c)*1.85,c.p.z).project(cam);bottom.set(c.p.x,c.p.y+.08,c.p.z).project(cam);
+  top.set(c.p.x,c.p.y+height(c),c.p.z).project(cam);bottom.set(c.p.x,c.p.y+.08,c.p.z).project(cam);
   if(top.z< -1||top.z>1||bottom.z< -1||bottom.z>1)continue;
   const x=(top.x*.5+.5)*w,y=(1-(top.y*.5+.5))*h,by=(1-(bottom.y*.5+.5))*h;
   if(x<0||x>w||by<0||y>h)continue;
@@ -1675,7 +1675,8 @@ function frame(now){
  if(P){sun.position.set(P.p.x+30,50,P.p.z+20);sun.target.position.copy(P.p)}
  sky.position.copy(cam.position);sky.scale.setScalar(cam.far*.9);
  renderer.clear();renderer.render(scene,cam);
- if(P&&G&&P.alive&&(state==='play'||state==='pause'||state==='end')&&vm.visible){renderer.clearDepth();renderer.render(vScene,vCam)}}
+ if(P&&G&&P.alive&&(state==='play'||state==='pause'||state==='end')&&vm.visible){renderer.clearDepth();renderer.render(vScene,vCam)}
+  drawESP()}
 renderer.autoClear=false;
 $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();say('Gráficos reiniciando...',5)});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;firing=false});
