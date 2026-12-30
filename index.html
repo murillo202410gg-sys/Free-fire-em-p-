@@ -1788,7 +1788,6 @@ addEventListener('keyup',e=>keys[e.code]=false);
 let smokeT=0,smokeI=0,last=performance.now(),fps=0,frames=0,fpsT=0,zoneTick=0;
 function step(dt){
  time+=dt;
- updateEmotes(dt);
  if(!NET.match)updateZone(dt);else updateZone(0);updatePlayer(dt);
  for(const b of bots){
   if(b.alive&&b.remote)updateRemote(b,dt);
@@ -1798,6 +1797,7 @@ function step(dt){
   else if(b.dead>0){deathAnim(b,dt)}
   if(b.alive||b.dead>0){const d=b.p.distanceTo(P.p);b.m.g.visible=d<scene.fog.far}}
  separate();
+ updateEmotes(dt);
  zoneTick+=dt;
  if(zoneTick>=1){zoneTick=0;if(!NET.match)for(const c of chars)if(c.alive&&outside(c.p))hurt(c,ZDMG[zone.i],null);hud()}
  
