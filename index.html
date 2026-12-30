@@ -1410,30 +1410,38 @@ const ask=(ev,d)=>new Promise(res=>{if(!NET.s||!NET.s.connected)return res({erro
 let abrobaAdmin=false,abrobaGod=false;
 const adminBtn=document.createElement('button');
 adminBtn.textContent='ABROBA ADMIN';
-adminBtn.style.cssText='position:fixed;z-index:30;right:8px;bottom:8px;padding:9px 12px;background:#7b1fa2;color:white;border:2px solid #fff;border-radius:8px;font-weight:900;display:none';
+adminBtn.style.cssText='position:fixed;z-index:30;right:8px;bottom:8px;padding:9px 12px;background:#7b1fa2;color:white;border:2px solid #fff;border-radius:8px;font-weight:900;display:block';
 document.body.appendChild(adminBtn);
 const adminPanel=document.createElement('div');
 adminPanel.style.cssText='position:fixed;z-index:31;right:8px;bottom:54px;width:min(260px,90vw);padding:12px;background:#160d20;border:2px solid #ce93d8;border-radius:12px;display:none;color:white;font: bold 13px system-ui';
 adminPanel.innerHTML='<b style="font-size:17px;color:#e1bee7">ABROBA ADMIN</b><p id="adminStatus" style="margin:8px 0">Administrador autenticado</p><button id="adminGod" style="padding:9px;width:100%;margin:3px 0">ATIVAR VIDA INFINITA</button><button id="adminUnlock" style="padding:9px;width:100%;margin:3px 0">LIBERAR ARMAS + MOEDAS</button><button id="adminClose" style="padding:7px;width:100%;margin-top:5px">FECHAR</button>';
 document.body.appendChild(adminPanel);
 adminBtn.onclick=async()=>{
- if(!NET.s||!NET.s.connected||!NET.code){toast('Entre em uma sala online primeiro.');return}
- if(!abrobaAdmin){
-  const key=prompt('Digite a chave ADMIN_KEY configurada no Render. Não compartilhe essa chave.');
-  if(!key)return;
-  const r=await ask('admin:auth',{key});
-  if(r.error){toast(r.error);return}
-  abrobaAdmin=true;abrobaGod=!!r.god;adminBtn.textContent='ADMIN ✓';toast('ABROBA ADMIN ativado.');
+ if(NET.match){
+  if(!NET.s||!NET.s.connected||!NET.code){toast('Conexão online indisponível.');return}
+  if(!abrobaAdmin){
+   const key=prompt('Digite a chave ADMIN_KEY configurada no Render. Não compartilhe essa chave.');
+   if(!key)return;
+   const r=await ask('admin:auth',{key});
+   if(r.error){toast(r.error);return}
+   abrobaAdmin=true;abrobaGod=!!r.god;adminBtn.textContent='ADMIN ✓';toast('ABROBA ADMIN ativado.');
+  }
+ } else {
+  adminBtn.textContent='MODO IMORTAL';
  }
  adminPanel.style.display=adminPanel.style.display==='block'?'none':'block';
  document.getElementById('adminGod').textContent=abrobaGod?'DESATIVAR VIDA INFINITA':'ATIVAR VIDA INFINITA';
 };
 document.getElementById('adminGod').onclick=async()=>{
- const r=await ask('admin:god',{enabled:!abrobaGod});
- if(r.error){toast(r.error);return}
- abrobaGod=!!r.god;
+ if(NET.match){
+  const r=await ask('admin:god',{enabled:!abrobaGod});
+  if(r.error){toast(r.error);return}
+  abrobaGod=!!r.god;
+ } else {
+  abrobaGod=!abrobaGod;
+ }
  document.getElementById('adminGod').textContent=abrobaGod?'DESATIVAR VIDA INFINITA':'ATIVAR VIDA INFINITA';
- toast(abrobaGod?'Vida infinita ativada no servidor.':'Vida infinita desativada.');
+ toast(abrobaGod?'Vida infinita ativada.':'Vida infinita desativada.');
 };
 document.getElementById('adminUnlock').onclick=()=>{
  if(!abrobaAdmin||!data)return;
