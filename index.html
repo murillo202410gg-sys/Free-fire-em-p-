@@ -881,9 +881,65 @@ function buildMapVariant(){
   for(let yy=1.4;yy<h-1;yy+=2.1)for(let s of[-1,1])box(.65,.55,.06,0x9ed5df,x+s*w*.27,y+yy,z+d/2+.035,variantGroup);
  };
  if(currentMap.id==='city'){
-  for(let x=-52;x<=52;x+=18)for(let z=-52;z<=52;z+=20)if(free(x,z,5)&&clear(x,z,3)&&!road(x,z))addBuilding(x,z,9,10, R(8,17),[0x89939a,0xa4a7a4,0x6e7f8d,0xb5a99a][rng()*4|0],0x4d5961);
-  for(let x=-65;x<=65;x+=24)box(1,.18,150,0xe2d8ad,x,.08,0,variantGroup);
- }else if(currentMap.id==='favela'){
+  // Cidade organizada em quarteirões, com avenidas largas e ruas secundárias.
+  const asphalt=0x343b40,sidewalk=0xb5b2a8,line=0xe6d7a0;
+  // Avenidas principais em grade, sem atravessar os prédios.
+  for(let v=-72;v<=72;v+=36){
+   box(10,.12,190,asphalt,v,.055,0,variantGroup);
+   box(.16,.025,178,line,v,.13,0,variantGroup);
+   box(190,.12,10,asphalt,0,.055,v,variantGroup);
+   box(178,.025,.16,line,0,.13,v,variantGroup);
+   // Calçadas dos dois lados de cada avenida.
+   for(const side of[-1,1]){
+    box(2.1,.22,190,sidewalk,v+side*6,.13,0,variantGroup);
+    box(190,.22,2.1,sidewalk,0,.13,v+side*6,variantGroup);
+   }
+  }
+  // Ruas menores formando quarteirões regulares.
+  for(let v=-81;v<=81;v+=18){
+   if(v%36===0)continue;
+   box(6,.1,190,0x555b5d,v,.05,0,variantGroup);
+   box(190,.1,6,0x555b5d,0,.05,v,variantGroup);
+  }
+  const palettes=[0x89949b,0xa9aaa5,0x778894,0xc0b7a7,0x8c9b91,0xb1a1a0];
+  let buildingNo=0;
+  for(let x=-81;x<=81;x+=18)for(let z=-81;z<=81;z+=18){
+   // Deixa as avenidas e a área central de combate livres.
+   if(Math.abs(x)<12&&Math.abs(z)<12)continue;
+   if(road(x,z))continue;
+   const w=R(8.5,11.5),d=R(8.5,11.5),h=R(7,21),y=H(x,z);
+   if(!free(x,z,5)||!clear(x,z,5))continue;
+   const color=palettes[buildingNo++%palettes.length],roof=[0x454d54,0x55504a,0x66615a][buildingNo%3];
+   addBuilding(x,z,w,d,h,color,roof);
+   // Fachada comercial no térreo em parte dos prédios.
+   if(buildingNo%4===0){
+    box(w*.62,.85,.12,0x244e61,x,y+1.65,z+d/2+.09,variantGroup);
+    box(w*.72,.18,.2,0xe0a43c,x,y+2.25,z+d/2+.12,variantGroup);
+    box(w*.82,.12,.24,0x30363a,x,y+2.8,z+d/2+.12,variantGroup);
+   }
+   // Janelas nas quatro fachadas, alinhadas por andar.
+   for(let floor=1.5;floor<h-1;floor+=2.6){
+    for(const side of[-1,1]){
+     box(1.05,.82,.09,0x9bc5d1,x+side*w*.27,y+floor,z+d/2+.07,variantGroup);
+     box(1.05,.82,.09,0x9bc5d1,x+side*w*.27,y+floor,z-d/2-.07,variantGroup);
+     box(.09,.82,1.05,0x9bc5d1,x+w/2+.07,y+floor,z+side*d*.25,variantGroup);
+     box(.09,.82,1.05,0x9bc5d1,x-w/2-.07,y+floor,z+side*d*.25,variantGroup);
+    }
+   }
+   // Ar-condicionado e caixas d'água nos telhados.
+   if(buildingNo%3===0){
+    box(1.5,.8,1.2,0x687177,x-w*.25,y+h+.58,z,variantGroup);
+    box(1.2,.65,1.2,0x777e80,x+w*.22,y+h+.5,z-d*.2,variantGroup);
+   }
+  }
+  // Postes de iluminação distribuídos nas esquinas.
+  for(let x=-72;x<=72;x+=36)for(let z=-72;z<=72;z+=36){
+   const y=H(x+7,z+7);
+   box(.22,5,.22,0x343a3e,x+7,y+2.5,z+7,variantGroup);
+   box(1.25,.16,.3,0x343a3e,x+7.45,y+4.9,z+7,variantGroup);
+   box(.65,.12,.24,0xffe6a0,x+7.8,y+4.82,z+7,variantGroup);
+  }
+ }}else if(currentMap.id==='favela'){
   for(let row=-3;row<=3;row++)for(let col=-3;col<=3;col++){
    const x=col*11+R(-1.5,1.5),z=row*10+R(-1.5,1.5);
    if(Math.abs(x)<18&&Math.abs(z)<18)continue;
