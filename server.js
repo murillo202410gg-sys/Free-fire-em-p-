@@ -112,7 +112,8 @@ io.on('connection',socket=>{
  });
  on('admin:grant',(d,ack)=>{
   const c=ctx();if(!c||!c.p.admin)return ack({error:'Acesso de administrador necessário.'});
-  const targetIdx=int(d.target,MAX),target=c.r.players[targetIdx];
+  if(!Number.isInteger(d.target)||d.target<0||d.target>=MAX)return ack({error:'Jogador inválido.'});
+  const targetIdx=d.target,target=c.r.players[targetIdx];
   if(!target||!target.socket)return ack({error:'Jogador não está conectado nesta sala.'});
   const type=String(d.type||''),id=type==='gun'?String(d.id||''):Number(d.id);
   const valid=type==='gun'?KINDS.includes(id):type==='char'?Number.isInteger(id)&&id>=0&&id<64:type==='ws'?Number.isInteger(id)&&id>=0&&id<64:false;
