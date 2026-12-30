@@ -882,6 +882,8 @@ function start(net){
 const O=V(),D=V(),E=V(),Q=V();
 function hurt(c,dmg,from){
  if(!c.alive||state!=='play')return;
+ /* vida infinita do ABROBA ADMIN também protege o jogador na partida offline */
+ if(!NET.match&&c===P&&abrobaGod)return;
  /* online: o celular só informa o acerto; quem tira vida é o servidor */
  if(NET.match){if(from===P&&curShot&&c!==P)curShot.h.push([c.idx,c.lastHead?1:0]);return}
  if(c.armor>0&&from){const a=Math.min(c.armor,dmg*.5);c.armor-=a;dmg-=a}
