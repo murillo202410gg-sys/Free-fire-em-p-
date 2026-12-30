@@ -1435,8 +1435,30 @@ adminBtn.style.cssText='position:fixed;z-index:30;right:8px;bottom:8px;padding:9
 document.body.appendChild(adminBtn);
 const adminPanel=document.createElement('div');
 adminPanel.style.cssText='position:fixed;z-index:31;right:8px;bottom:54px;width:min(260px,90vw);padding:12px;background:#160d20;border:2px solid #ce93d8;border-radius:12px;display:none;color:white;font: bold 13px system-ui';
-adminPanel.innerHTML='<b style="font-size:17px;color:#e1bee7">ABROBA ADMIN</b><p id="adminStatus" style="margin:8px 0">Administrador autenticado</p><button id="adminGod" style="padding:9px;width:100%;margin:3px 0">ATIVAR VIDA INFINITA</button><button id="adminEsp" style="padding:9px;width:100%;margin:3px 0">ATIVAR ESP PLAYER</button><button id="adminUnlock" style="padding:9px;width:100%;margin:3px 0">LIBERAR ARMAS + MOEDAS</button><button id="adminClose" style="padding:7px;width:100%;margin-top:5px">FECHAR</button>';
+adminPanel.innerHTML='<b style="font-size:17px;color:#e1bee7">ABROBA ADMIN</b><p id="adminStatus" style="margin:8px 0">Administrador autenticado</p><button id="adminGod" style="padding:9px;width:100%;margin:3px 0">ATIVAR VIDA INFINITA</button><button id="adminEsp" style="padding:9px;width:100%;margin:3px 0">ATIVAR ESP PLAYER</button><button id="adminUnlock" style="padding:9px;width:100%;margin:3px 0">LIBERAR ARMAS + MOEDAS</button><hr style="margin:9px 0;border-color:#765080"><b>🎁 PRESENTEAR JOGADOR</b><select id="adminGrantTarget" style="width:100%;padding:8px;margin:5px 0"></select><select id="adminGrantType" style="width:100%;padding:8px;margin:3px 0"><option value="gun">Arma</option><option value="char">Skin de personagem</option><option value="ws">Skin de arma</option></select><select id="adminGrantItem" style="width:100%;padding:8px;margin:3px 0"></select><button id="adminGrantSend" style="padding:10px;width:100%;margin:5px 0;background:#6a1b9a;color:white;font-weight:900">ENVIAR PRESENTE</button><button id="adminClose" style="padding:7px;width:100%;margin-top:5px">FECHAR</button>';
 document.body.appendChild(adminPanel);
+function refreshAdminGrantItems(){
+ const type=$('adminGrantType').value,sel=$('adminGrantItem');
+ const items=type==='gun'?Object.entries(W).map(([id,w])=>[id,w.n]):type==='char'?SKINS.map((s,i)=>[i,s.n]):WSKINS.map((s,i)=>[i,s.n]);
+ sel.innerHTML=items.map(([id,n])=>'<option value="'+id+'">'+n+'</option>').join('');
+}
+function refreshAdminGrantTargets(){
+ const sel=$('adminGrantTarget'),old=sel.value;
+ const players=(NET.players||[]).filter(p=>p.online&&p.idx!==NET.you);
+ sel.innerHTML=players.length?players.map(p=>'<option value="'+p.idx+'">'+String(p.name).replace(/[&<>"]/g,'')+' • jogador '+(p.idx+1)+'</option>').join(''):'<option value="">Nenhum outro jogador conectado</option>';
+ if(players.some(p=>String(p.idx)===old))sel.value=old;
+ $('adminGrantSend').disabled=!players.length;
+}
+$('adminGrantType').onchange=refreshAdminGrantItems;
+$('adminGrantSend').onclick=async()=>{
+ if(!abrobaAdmin||!NET.match)return toast('Entre em uma partida online e autentique o administrador.');
+ const target=Number($('adminGrantTarget').value),type=$('adminGrantType').value,raw=$('adminGrantItem').value;
+ if(!Number.isInteger(target)||!NET.players.some(p=>p.idx===target&&p.online))return toast('Escolha um jogador conectado.');
+ const id=type==='gun'?raw:Number(raw);
+ const r=await ask('admin:grant',{target,type,id});
+ if(r.error)return toast(r.error);
+ toast('Presente enviado para '+r.target+'!');
+};
 adminBtn.onclick=async()=>{
  if(NET.match){
   if(!NET.s||!NET.s.connected||!NET.code){toast('Conexão online indisponível.');return}
@@ -1450,7 +1472,8 @@ adminBtn.onclick=async()=>{
  } else {
   adminBtn.textContent='MODO IMORTAL';
  }
- adminPanel.style.display=adminPanel.style.display==='block'?'none':'block';
+ refreshAdminGrantTargets();refreshAdminGrantItems();
+  adminPanel.style.display=adminPanel.style.display==='block'?'none':'block';
  document.getElementById('adminGod').textContent=abrobaGod?'DESATIVAR VIDA INFINITA':'ATIVAR VIDA INFINITA';
 };
 document.getElementById('adminGod').onclick=async()=>{
@@ -1502,6 +1525,14 @@ function bind(s){
   else if(NET.match&&state==='play'){NET.match=false;showLobby();toast('A partida terminou enquanto você estava desconectado.')}});
  s.on('disconnect',()=>{if(NET.match){$('netstat').textContent='⚠ Reconectando...';say('Conexão perdida. Reconectando...',3)}else nmsg('Conexão perdida. Reconectando...')});
  s.on('lobby',d=>{if(d.code!==NET.code)return;NET.players=d.players;NET.phase=d.phase;if(state==='lobby')renderLobby()});
+  s.on('admin:grant:receive',d=>{
+   if(!data||!d)return;
+   if(d.type==='gun'&&Object.hasOwn(W,d.id)){if(!data.guns.includes(d.id))data.guns.push(d.id)}
+   else if(d.type==='char'&&Number.isInteger(d.id)&&d.id>=0&&d.id<SKINS.length){if(!data.skins.includes(d.id))data.skins.push(d.id)}
+   else if(d.type==='ws'&&Number.isInteger(d.id)&&d.id>=0&&d.id<WSKINS.length){if(!data.ws.includes(d.id))data.ws.push(d.id)}
+   else return;
+   persist();wallet();toast('🎁 Você recebeu um presente do administrador!');
+  });
  s.on('start',m=>{if(NET.code)start(m)});
  s.on('snap',onSnap);
  s.on('shot',d=>{const c=byIdx(d.idx);if(!NET.match||state!=='play'||!c||!c.alive)return;const w=W[d.w];if(!w)return;
