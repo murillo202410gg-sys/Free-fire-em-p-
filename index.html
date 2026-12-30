@@ -51,6 +51,13 @@ select,input{width:100%;font-size:14px;padding:4px;border-radius:6px}
 @media(max-height:460px){.screen{gap:5px;padding:6px}h1{font-size:30px}.panel{grid-template-columns:auto 130px auto 130px;gap:5px 10px;font-size:12px;padding:8px 12px}select,input{font-size:12px;padding:2px}.big{padding:8px 40px;font-size:16px}.alt{font-size:12px;padding:6px 20px}.sub{font-size:11px}}
 @media(max-width:560px){.panel{grid-template-columns:auto 150px}}
 #crouch{right:190px;bottom:104px}
+#emotes{left:12px;top:148px;width:54px;height:44px;border-radius:12px;background:#171717d9;border-color:#ffc107}
+#emoteWheel{position:fixed;left:12px;top:198px;z-index:8;display:grid;grid-template-columns:repeat(2,minmax(78px,1fr));gap:5px;padding:7px;background:#07111eee;border:1px solid #ffc107;border-radius:12px;pointer-events:auto;max-width:190px}
+#emoteWheel.hide{display:none!important}
+#emoteWheel button{border:1px solid #ffffff44;background:#243342;color:#fff;border-radius:8px;padding:9px 6px;font-size:11px;font-weight:800}
+#emoteWheel button:active{background:#ffb300;color:#111}
+@media(max-height:460px){#emoteWheel{top:150px;grid-template-columns:repeat(4,minmax(66px,1fr));max-width:300px}#emotes{top:102px}}
+
 #cross{z-index:6}#cross.ads{display:block}#cross.ads:after{content:none!important}
 .screen{z-index:9}
 #custom,#victory{position:fixed;inset:0;z-index:10;pointer-events:none}
@@ -124,6 +131,13 @@ input[type=text],input[type=password],textarea{user-select:text;-webkit-user-sel
  <div class="btn" id="fire">ATIRAR</div><div class="btn" id="aim">MIRA</div><div class="btn" id="jump">PULAR</div>
  <div class="btn" id="reload">RECAR.</div><div class="btn" id="heal"></div><div class="btn" id="run">CORRER</div>
  <div class="btn" id="crouch">AGACHAR</div><div class="btn hide" id="pick"></div><div class="btn" id="pause">❚❚</div>
+ <div class="btn" id="emotes">EMOTES</div>
+ <div id="emoteWheel" class="hide">
+  <button data-emote="flag">💀 BANDEIRÃO</button><button data-emote="wave">👋 ACENAR</button>
+  <button data-emote="laugh">😂 DEBOCHE</button><button data-emote="heart">❤️ CORAÇÃO</button>
+  <button data-emote="sit">🪑 SENTAR</button><button data-emote="dance">🕺 DANÇAR</button>
+  <button data-emote="flex">😎 POSE</button>
+ </div>
 </div>
 <div class="screen hide" id="auth">
  <h1>ÚLTIMA ZONA</h1><div class="sub" id="authsub"></div>
@@ -847,7 +861,7 @@ function say(t,d=2){$('msg').textContent=t;msgT=d}
 function feed(t){const d=document.createElement('div');d.textContent=t;$('feed').appendChild(d);setTimeout(()=>d.remove(),4000);while($('feed').children.length>4)$('feed').firstChild.remove()}
 
 function start(net){
- audio();NET.match=!!net;menuOpen=false;
+ audio();NET.match=!!net;menuOpen=false;plantedFlags.forEach(f=>scene.remove(f.g));plantedFlags.length=0;$('emoteWheel').classList.add('hide');
  if(net)rng=seeded(net.seed);
  for(const c of chars)if(c.tag)scene.remove(c.tag);
  for(const c of chars)scene.remove(c.m.g);for(const l of loot)scene.remove(l.g);
@@ -1570,6 +1584,7 @@ function bind(s){
   });
  s.on('start',m=>{if(NET.code)start(m)});
  s.on('snap',onSnap);
+ s.on('emote:play',d=>{const c=byIdx(d.idx);if(c)beginEmote(c,d.type,d)});
  s.on('shot',d=>{const c=byIdx(d.idx);if(!NET.match||state!=='play'||!c||!c.alive)return;const w=W[d.w];if(!w)return;
   const o=V(...d.o),base=V(...d.d),sp=w.spread;c.shot=time;c.kickT=1;c.seen=time+1.5;
   for(let i=0;i<(w.pellets||1);i++){const v=base.clone();v.x+=R(-sp,sp);v.y+=R(-sp,sp);v.z+=R(-sp,sp);shoot(c,o,v.normalize(),w,0)}
@@ -1666,6 +1681,71 @@ $('nback').onclick=()=>{toMenu()};
 $('invite').onclick=()=>{const text=/^https?:$/.test(location.protocol)&&NET.url===location.origin?`${NET.url}/#sala-${NET.code}`:`Sala ${NET.code} no servidor ${NET.url}`;
  const ok=()=>nmsg('Convite copiado!'),no=()=>nmsg(text);navigator.clipboard?navigator.clipboard.writeText(text).then(ok,no):no()};
 
+
+/* ---------- emotes ---------- */
+const plantedFlags=[];
+const emoteNames={flag:'BANDEIRÃO',wave:'ACENAR',laugh:'DEBOCHE',heart:'CORAÇÃO',sit:'SENTAR',dance:'DANÇAR',flex:'POSE'};
+function flagTexture(){
+ const c=document.createElement('canvas');c.width=512;c.height=320;const g=c.getContext('2d');
+ g.fillStyle='#15191d';g.fillRect(0,0,512,320);
+ for(let i=0;i<18;i++){g.strokeStyle=i%2?'#4b1017':'#777';g.lineWidth=2;g.beginPath();g.moveTo(i*31,0);g.lineTo(i*31+R(-12,12),320);g.stroke()}
+ g.fillStyle='#a9adb0';g.font='bold 190px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('☠',256,160);
+ g.strokeStyle='#d7d7d7';g.lineWidth=5;g.strokeRect(8,8,496,304);
+ return new T.CanvasTexture(c)}
+const flagTex=flagTexture();
+function plantFlag(x,z,yaw,expiresAt){
+ const g=new T.Group(),pole=new T.Mesh(new T.CylinderGeometry(.045,.065,2.65,8),mat(0x332a24));
+ pole.position.y=1.32;g.add(pole);
+ const cloth=new T.Mesh(new T.PlaneGeometry(1.75,1.05,8,5),new T.MeshLambertMaterial({map:flagTex,side:T.DoubleSide}));
+ cloth.position.set(.88,2.08,0);g.add(cloth);
+ const tip=new T.Mesh(new T.ConeGeometry(.09,.22,8),mat(0xb0b0b0));tip.position.y=2.72;g.add(tip);
+ g.position.set(x,H(x,z)+.04,z);g.rotation.y=yaw;scene.add(g);
+ plantedFlags.push({g,cloth,expiresAt,phase:R(0,6.28)});
+}
+function beginEmote(c,type,d={}){
+ if(!c||!c.alive)return;
+ c.emote={type,t:0,duration:type==='flag'?1.35:type==='sit'?3.5:2.4};
+ if(type==='flag')say('BANDEIRÃO DA CAVEIRA!',1.5);else if(c===P)say(emoteNames[type]||'EMOTE',1.1);
+ if(type==='flag'&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&Number.isFinite(d.expiresAt)){
+  setTimeout(()=>{if(d.expiresAt>Date.now())plantFlag(d.x,d.z,d.yaw,d.expiresAt)},1100);
+ }
+}
+function updateEmotes(dt){
+ for(const c of chars){
+  if(!c.emote)continue;
+  const e=c.emote,t=e.t+=dt,m=c.m;
+  if(e.type==='flag'){
+   const k=Math.min(1,t/.65),lower=Math.max(0,Math.min(1,(t-.65)/.5));
+   m.armL.rotation.x=-1.15-1.05*k+1.05*lower;m.armR.rotation.x=-1.25-1.05*k+1.05*lower;
+   m.armL.rotation.z=-.55-.35*k;m.armR.rotation.z=.12+.35*k;m.body.rotation.x=-.08*k;
+  }else if(e.type==='wave'){m.armR.rotation.x=-2.1+Math.sin(t*9)*.3;m.armR.rotation.z=-.9;
+  }else if(e.type==='laugh'){m.body.rotation.x=-.2+Math.sin(t*12)*.08;m.armL.rotation.x=-1.8;m.armR.rotation.x=-1.8;
+  }else if(e.type==='heart'){m.armL.rotation.x=-2.1;m.armR.rotation.x=-2.1;m.armL.rotation.z=-.95;m.armR.rotation.z=.95;
+  }else if(e.type==='sit'){m.legL.rotation.x=-1.2;m.legR.rotation.x=-1.2;m.kneeL.rotation.x=1.8;m.kneeR.rotation.x=1.8;m.body.position.y=-.35;
+  }else if(e.type==='dance'){m.armL.rotation.x=-1.8+Math.sin(t*8)*.55;m.armR.rotation.x=-1.8+Math.cos(t*8)*.55;m.body.rotation.z=Math.sin(t*7)*.3;m.body.rotation.y=Math.sin(t*5)*.25;
+  }else if(e.type==='flex'){m.armL.rotation.x=-2.4;m.armR.rotation.x=-2.4;m.armL.rotation.z=-.9;m.armR.rotation.z=.9}
+  if(t>=e.duration)e._done=true;
+ }
+ for(const c of chars)if(c.emote&&c.emote._done)c.emote=null;
+ for(let i=plantedFlags.length-1;i>=0;i--){
+  const f=plantedFlags[i];f.cloth.rotation.z=Math.sin(performance.now()*.004+f.phase)*.075;
+  f.cloth.rotation.x=Math.sin(performance.now()*.003+f.phase)*.035;
+  if(Date.now()>=f.expiresAt){scene.remove(f.g);plantedFlags.splice(i,1)}
+ }
+}
+function requestEmote(type){
+ if(state!=='play'||!P||!P.alive)return;
+ $('emoteWheel').classList.add('hide');
+ if(NET.match){
+  if(!NET.s||!NET.s.connected){toast('Conexão online indisponível.');return}
+  ask('emote:play',{type}).then(r=>{if(r.error)toast(r.error)});
+ }else{
+  const aYaw=P.yaw||yaw,x=P.p.x+Math.sin(aYaw)*1.25,z=P.p.z+Math.cos(aYaw)*1.25;
+  beginEmote(P,type,{x,z,yaw:aYaw,expiresAt:Date.now()+21200});
+ }
+}
+$('emotes').addEventListener('click',()=>{if(state==='play')$('emoteWheel').classList.toggle('hide')});
+$('emoteWheel').querySelectorAll('[data-emote]').forEach(b=>b.addEventListener('click',()=>requestEmote(b.dataset.emote)));
 /* ---------- controles ---------- */
 let joyId=null,joyX=0,joyY=0;const looks=new Map();
 function moveKnob(x,y){$('knob').style.transform=`translate(${x*40}px,${y*40}px)`}
@@ -1708,6 +1788,7 @@ addEventListener('keyup',e=>keys[e.code]=false);
 let smokeT=0,smokeI=0,last=performance.now(),fps=0,frames=0,fpsT=0,zoneTick=0;
 function step(dt){
  time+=dt;
+ updateEmotes(dt);
  if(!NET.match)updateZone(dt);else updateZone(0);updatePlayer(dt);
  for(const b of bots){
   if(b.alive&&b.remote)updateRemote(b,dt);
