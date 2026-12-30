@@ -40,7 +40,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #dir{left:50%;top:50%;width:0;height:0;opacity:0}
 #dir:after{content:"";position:absolute;left:-28px;top:-86px;width:56px;height:9px;border-radius:50%;background:#ff3d00}
 #scope{inset:0;background:radial-gradient(circle,transparent 0 33vh,#000 34vh)}
-#scope{z-index:auto!important;pointer-events:none;background:radial-gradient(circle,transparent 0 33vh,#000b 34vh)!important}#scope:before{content:none!important}#scope:after{content:'+'!important;position:absolute;left:50%;top:50%;width:auto;height:auto;transform:translate(-50%,-56%);background:none;box-shadow:none;font:400 24px/1 Arial,sans-serif;color:#fff;text-shadow:-1px -1px 2px #000,1px 1px 2px #000,0 0 4px #000;pointer-events:none}
+#scope{z-index:auto!important;pointer-events:none;background:radial-gradient(circle,transparent 0 33vh,#000b 34vh)!important}#scope:before{content:none!important}#scope.sniper:after{content:'+'!important;position:absolute;left:50%;top:50%;width:auto;height:auto;transform:translate(-50%,-56%);background:none;box-shadow:none;font:400 24px/1 Arial,sans-serif;color:#fff;text-shadow:-1px -1px 2px #000,1px 1px 2px #000,0 0 4px #000;pointer-events:none}
 .screen{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:14px;overflow:auto;touch-action:pan-y;background:linear-gradient(135deg,#0b1622f2,#1c2f3fd9 55%,#5a3200d9)}
 h1{font-size:clamp(30px,9vh,56px);font-style:italic;letter-spacing:2px;color:#ffc107;text-shadow:0 4px 0 #7a3b00;text-align:center}
 .sub{opacity:.75;font-size:13px;text-align:center}
@@ -539,19 +539,19 @@ function furnish(o){
   f(hw+.3,1.8,hd*.2,.06,.7,1,0x26333d,false)}
  bulbs.push([.26,.14,.26,0xfff2b0,x,y+3.2,z]);indoor.push([x+.2,z-.2],[x+(type===3?-2.5:1),z+(type===3?0:.6)])}
 for(const o of houses){house(o)}
-/* ---------- rios na planície ---------- */
+/* ---------- rio reposicionado longe das construções ---------- */
 {
  const water=mesher(),banks=mesher();
- /* um curso d'água sinuoso na área mais aberta do mapa */
- const center=x=>58+Math.sin(x*.035)*11+Math.sin(x*.09)*3;
+ /* corredor de água na borda norte do mapa; casas ficam bem afastadas */
+ const center=x=>-88+Math.sin(x*.04)*3+Math.sin(x*.085)*1.2;
  for(let x=-94;x<94;x+=2){
-  const z1=center(x),z2=center(x+2),w=3.8;
-  const p1=[x,H(x,z1-w)+.09,z1-w],p2=[x,H(x,z1+w)+.09,z1+w];
-  const p3=[x+2,H(x+2,z2+w)+.09,z2+w],p4=[x+2,H(x+2,z2-w)+.09,z2-w];
+  const z1=center(x),z2=center(x+2),w=3.2;
+  const p1=[x,H(x,z1-w)+.08,z1-w],p2=[x,H(x,z1+w)+.08,z1+w];
+  const p3=[x+2,H(x+2,z2+w)+.08,z2+w],p4=[x+2,H(x+2,z2-w)+.08,z2-w];
   water.quad(p1,p2,p3,p4,0x318fb2,1,.5);
-  for(const s of[-1,1]){
-   const a=x,b=x+2,za=z1+s*(w+1),zb=z2+s*(w+1);
-   banks.quad([a,H(a,za)+.12,za],[a,H(a,za)+.12,za+s*1.1],[b,H(b,zb)+.12,zb+s*1.1],[b,H(b,zb)+.12,zb],0x9b9870,1,.5);
+  for(const side of[-1,1]){
+   const a=x,b=x+2,za=z1+side*(w+.8),zb=z2+side*(w+.8);
+   banks.quad([a,H(a,za)+.1,za],[a,H(a,za)+.1,za+side*.8],[b,H(b,zb)+.1,zb+side*.8],[b,H(b,zb)+.1,zb],0x9b9870,1,.5);
   }
  }
  water.mesh(new T.MeshLambertMaterial({color:0x70c8e6,transparent:true,opacity:.82,side:T.DoubleSide})).receiveShadow=false;
@@ -565,6 +565,30 @@ function clear(x,z,r){
  for(const c of circles)if(Math.hypot(x-c.x,z-c.z)<c.r+r)return false;
  return true}
 function place(r,m=r){let p,n=0;do{p=spot(m)}while((!clear(p[0],p[1],r)||road(p[0],p[1]))&&++n<200);return p}
+/* ---------- carros queimados abandonados ---------- */
+{
+ const tireMat=mat(0x101114),glassMat=mat(0x171e22),emberMat=mat(0x8b2e12);
+ const tireGeo=new T.CylinderGeometry(.42,.42,.28,10);tireGeo.rotateZ(Math.PI/2);
+ const riverZ=x=>-88+Math.sin(x*.04)*3+Math.sin(x*.085)*1.2;
+ for(let n=0;n<6;n++){
+  let p=null,tries=0;
+  do{p=place(4);tries++}while(Math.abs(p[1]-riverZ(p[0]))<9&&tries<80);
+  const [x,z]=p,y=H(x,z),len=3.6,w=2.05;
+  /* carcaça escurecida, partes afundadas e rodas chamuscadas */
+  solid(x,y+.48,z,len,.72,w,0x25282a,true);
+  solid(x-len*.28,y+.72,z,len*.38,.28,w*.94,0x191b1d,false);
+  solid(x+len*.2,y+.68,z,len*.42,.24,w*.9,0x303031,false);
+  solid(x,y+1.05,z-.12,len*.42,.48,w*.62,0x111719,false);
+  solid(x,y+1.05,z+.12,len*.42,.42,w*.62,0x171b1d,false);
+  for(const sx of[-1,1])for(const sz of[-1,1]){
+   const wheel=new T.Mesh(tireGeo,tireMat);wheel.position.set(x+sx*len*.31,y+.32,z+sz*w*.48);wheel.castShadow=true;scene.add(wheel);
+  }
+  /* manchas de fuligem e pequenos restos quentes */
+  const stain=new T.Mesh(new T.CircleGeometry(2.5,16),new T.MeshBasicMaterial({color:0x171715,transparent:true,opacity:.42}));
+  stain.rotation.x=-Math.PI/2;stain.position.set(x,y+.025,z);scene.add(stain);
+  for(let e=0;e<3;e++)solid(x+R(-1.2,1.2),y+.12,z+R(-.7,.7),.12,.08,.12,e%2?0x6d2b12:0x9b3d16,false);
+ }
+}
 /* cercas de quintal com passagem */
 houses.forEach((o,i)=>{if(i%2)return;const rx=o.w/2+3,rz=o.d/2+3;
  for(const[side,len,fx,fz]of[[0,rx,o.x,o.z+rz],[0,rx,o.x,o.z-rz],[1,rz,o.x+rx,o.z],[1,rz,o.x-rx,o.z]])
