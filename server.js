@@ -24,7 +24,7 @@ const lobby=r=>io.to(r.code).emit('lobby',{code:r.code,phase:r.phase,players:lis
 
 function addPlayer(r,socket,d){
  const idx=[0,1,2,3].find(i=>!r.players[i]);
- const p={idx,token:crypto.randomBytes(16).toString('hex'),name:cleanName(d.name),skin:int(d.skin,64),ws:int(d.ws,64),socket,alive:false,timer:null};
+ const p={idx,token:crypto.randomBytes(16).toString('hex'),name:cleanName(d.name),skin:int(d.skin,64),ws:int(d.ws,64),socket,alive:false,timer:null,admin:false,god:false};
  r.players[idx]=p;return p}
 function attach(socket,r,p){socket.data.code=r.code;socket.data.idx=p.idx;p.socket=socket;socket.join(r.code);clearTimeout(p.timer)}
 function fixHost(r){if(!r.players[r.host]||!r.players[r.host].socket){const h=r.players.find(p=>p&&p.socket);if(h)r.host=h.idx}}
@@ -62,7 +62,7 @@ function tick(r,dt){
   if(r.phase!=='playing')return}
  io.to(r.code).volatile.emit('snap',{z:r.zone,p:r.players.filter(p=>p&&p.alive&&p.state).map(p=>[p.idx,p.socket?1:0,...p.state])})}
 function damage(r,v,amount,from,useArmor=true){
- if(!v.alive||r.phase!=='playing')return;
+ if(!v.alive||r.phase!=='playing'||(v.admin&&v.god))return;
  if(useArmor&&v.armor>0){const a=Math.min(v.armor,amount*.5);v.armor-=a;amount-=a}
  if(from)from.dmg+=Math.min(v.hp,amount);
  v.hp=Math.max(0,v.hp-amount);
@@ -102,6 +102,18 @@ io.on('connection',socket=>{
   if(p.socket&&p.socket!==socket){p.socket.data.code=null;p.socket.disconnect(true)}
   attach(socket,r,p);fixHost(r);p.at=Date.now();
   ack({code:r.code,token:p.token,you:p.idx,match:r.phase==='playing'&&r.fighters.includes(p.idx)?snapshotFor(r,p):null});lobby(r)});
+ on('admin:auth',(d,ack)=>{
+  const c=ctx(),secret=process.env.ADMIN_KEY;
+  if(!c)return ack({error:'Entre em uma sala primeiro.'});
+  if(typeof secret!=='string'||secret.length<16)return ack({error:'ADMIN_KEY não configurada corretamente no Render.'});
+  const supplied=typeof d.key==='string'?Buffer.from(d.key):Buffer.alloc(0),expected=Buffer.from(secret);
+  if(supplied.length!==expected.length||!crypto.timingSafeEqual(supplied,expected))return ack({error:'Chave de administrador inválida.'});
+  c.p.admin=true;ack({ok:true,admin:true,god:!!c.p.god});
+ });
+ on('admin:god',(d,ack)=>{
+  const c=ctx();if(!c||!c.p.admin)return ack({error:'Acesso de administrador necessário.'});
+  c.p.god=!!d.enabled;ack({ok:true,god:c.p.god});
+ });
  on('leave',leave);
  on('start',(d,ack)=>{const c=ctx();if(!c)return ack({error:'Fora da sala.'});const{r,p}=c;
   if(p.idx!==r.host)return ack({error:'Só o dono da sala pode iniciar.'});
