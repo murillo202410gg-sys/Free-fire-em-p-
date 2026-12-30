@@ -110,6 +110,16 @@ io.on('connection',socket=>{
   if(supplied.length!==expected.length||!crypto.timingSafeEqual(supplied,expected))return ack({error:'Chave de administrador inválida.'});
   c.p.admin=true;ack({ok:true,admin:true,god:!!c.p.god});
  });
+ on('admin:grant',(d,ack)=>{
+  const c=ctx();if(!c||!c.p.admin)return ack({error:'Acesso de administrador necessário.'});
+  const targetIdx=int(d.target,MAX),target=c.r.players[targetIdx];
+  if(!target||!target.socket)return ack({error:'Jogador não está conectado nesta sala.'});
+  const type=String(d.type||''),id=type==='gun'?String(d.id||''):Number(d.id);
+  const valid=type==='gun'?KINDS.includes(id):type==='char'?Number.isInteger(id)&&id>=0&&id<64:type==='ws'?Number.isInteger(id)&&id>=0&&id<64:false;
+  if(!valid)return ack({error:'Item inválido.'});
+  target.socket.emit('admin:grant:receive',{type,id});
+  ack({ok:true,target:target.name,type,id});
+ });
  on('admin:god',(d,ack)=>{
   const c=ctx();if(!c||!c.p.admin)return ack({error:'Acesso de administrador necessário.'});
   c.p.god=!!d.enabled;ack({ok:true,god:c.p.god});
