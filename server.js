@@ -125,6 +125,18 @@ io.on('connection',socket=>{
   const c=ctx();if(!c||!c.p.admin)return ack({error:'Acesso de administrador necessário.'});
   c.p.god=!!d.enabled;ack({ok:true,god:c.p.god});
  });
+
+ on('emote:play',(d,ack)=>{
+  const c=ctx();if(!c||!c.p.alive||c.r.phase!=='playing')return ack({error:'Só é possível usar emotes durante a partida.'});
+  const type=String(d.type||'');
+  if(!['flag','wave','laugh','heart','sit','dance','flex'].includes(type))return ack({error:'Emote inválido.'});
+  const now=Date.now();if(c.p.emoteAt&&now-c.p.emoteAt<1800)return ack({error:'Espere um instante para usar outro emote.'});
+  if(!c.p.state)return ack({error:'Aguarde o personagem aparecer.'});
+  c.p.emoteAt=now;
+  const yaw=c.p.state[3],x=c.p.state[0]+Math.sin(yaw)*1.25,z=c.p.state[2]+Math.cos(yaw)*1.25;
+  io.to(c.r.code).emit('emote:play',{idx:c.p.idx,type,x,z,yaw,expiresAt:type==='flag'?now+21200:now+2600});
+  ack({ok:true});
+ });
  on('leave',leave);
  on('start',(d,ack)=>{const c=ctx();if(!c)return ack({error:'Fora da sala.'});const{r,p}=c;
   if(p.idx!==r.host)return ack({error:'Só o dono da sala pode iniciar.'});
