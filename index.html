@@ -1447,6 +1447,7 @@ function drawESP(){
 /* ABROBA ADMIN • interface flutuante, circular, arrastável e redimensionável */
 const adminStyle=document.createElement('style');
 adminStyle.textContent=`
+ #abrobaAdminOrb,#abrobaAdminPanel{display:none!important}
 #abrobaAdminOrb{position:fixed;z-index:30;right:16px;bottom:16px;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;padding:0;border:2px solid #e9d5ff;color:#fff;background:radial-gradient(circle at 32% 25%,#a855f7,#4c1d95 62%,#16052d);box-shadow:0 0 0 4px #a855f733,0 0 24px #9333ea99;font:900 24px system-ui;letter-spacing:-2px;touch-action:none;cursor:grab}
 #abrobaAdminOrb:after{content:"";position:absolute;inset:5px;border:1px solid #ffffff66;border-radius:50%}
 #abrobaAdminOrb:active{transform:scale(.94)}
